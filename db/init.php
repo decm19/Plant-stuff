@@ -1,4 +1,10 @@
 <?php
+/*
+ * File:        init.php
+ * Author:      FloraDB team
+ * Description: Creates the floradb database and all tables if they do not
+ *              exist, and adds the default admin account (Admin / Admin).
+ */
 
 // Create database initialization connection
 $init_db = true;
@@ -44,6 +50,7 @@ $sql = "CREATE TABLE IF NOT EXISTS users (
 	email VARCHAR(100) NOT NULL UNIQUE,
 	username VARCHAR(50) NOT NULL UNIQUE,
 	password_hash VARCHAR(60),
+	role VARCHAR(10) NOT NULL DEFAULT 'user',
 	profile_picture BLOB
 	)";
 
@@ -77,5 +84,30 @@ if (!mysqli_query($connection, $sql)) {
     die("Error creating table contributions: " . mysqli_error($connection));
 }
 
+// Add the default admin account (only if there is no admin yet).
+// Username: Admin, password: Admin (both case-insensitive).
+// The password is hashed in lowercase; login_process.php lowercases
+// the admin's typed password before checking it.
+$result = mysqli_query($connection, "SELECT COUNT(*) AS c FROM users WHERE role = 'admin'");
+$row = mysqli_fetch_assoc($result);
+if ($row["c"] == 0) {
+	$admin_first = "Admin";
+	$admin_last  = "Admin";
+	$admin_email = "admin@floradb.com";
+	$admin_user  = "Admin";
+	$admin_hash  = password_hash("admin", PASSWORD_DEFAULT);
+
+	$stmt = mysqli_prepare($connection,
+		"INSERT INTO users (firstname, lastname, email, username, password_hash, role)
+		 VALUES (?, ?, ?, ?, ?, 'admin')");
+	mysqli_stmt_bind_param($stmt, "sssss",
+		$admin_first, $admin_last, $admin_email, $admin_user, $admin_hash);
+	if (!mysqli_stmt_execute($stmt)) {
+		die("Error adding default admin: " . mysqli_error($connection));
+	}
+	mysqli_stmt_close($stmt);
+}
+
 // Close normal connection
 mysqli_close($connection);
+
