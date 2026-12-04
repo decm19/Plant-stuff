@@ -17,7 +17,7 @@
       <h1>Login</h1>
       <p>
         <label for="username">Login:</label>
-        <input type="text" id="username" name="username" maxlength="10" pattern="[A-Za-z]+" required>
+        <input type="text" id="username" name="username" maxlength="25" pattern="[A-Za-z]+" required>
       </p>
       <p>
         <label for="password">Password:</label>
