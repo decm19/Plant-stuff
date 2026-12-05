@@ -1,3 +1,18 @@
+<?php
+/*
+ * File:        enquiry.php
+ * Author:      LYH
+ * Description: Enquiry form. Submits to enquiry_process.php.
+ *              If the visitor has submitted too many enquiries recently,
+ *              a "try again later" message is shown instead of the form.
+ */
+include_once "db/init.php";          /* makes sure floradb and its tables exist */
+include_once "antispam.inc";
+
+$conn = include "db/connect.php";
+$wait = antispam_wait_minutes($conn);
+mysqli_close($conn);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,11 +28,17 @@
 <main class="form-main">
 <section>
 
-  <!-- Right side: the form card -->
   <div class="enquiry-card">
     <h1>Enquiry Form</h1>
 
-    <form id="enquiryForm" action="#" method="post">
+<?php if ($wait > 0) { ?>
+
+    <p>You have submitted too many enquiries in a short time.
+       Please try again in <?php echo $wait; ?> minute(s).</p>
+
+<?php } else { ?>
+
+    <form id="enquiryForm" action="enquiry_process.php" method="post">
 
       <div class="name-row">
         <div class="name-field">
@@ -52,6 +73,7 @@
         type="email"
         id="email"
         name="email"
+        maxlength="50"
         placeholder="e.g. jane.doe@example.com"
         required>
 
@@ -62,7 +84,7 @@
         name="phone"
         maxlength="10"
         pattern="[0-9]{8,10}"
-        title="Numbers only, up to 10 digits"
+        title="Numbers only, 8 to 10 digits"
         placeholder="e.g. 0123456789"
         required>
 
@@ -83,11 +105,13 @@
         placeholder="Tell us more about your enquiry..."
         required></textarea>
 
-      </br></br>
+      <br><br>
       <button type="submit">Submit Enquiry</button>
-	  </br></br>
+      <br><br>
 
     </form>
+
+<?php } ?>
   </div>
 
 </section>
