@@ -5,7 +5,12 @@
  * Description: The form fields shared by user_add.php and user_edit.php.
  *              Expects $f (current values), $is_new (true when adding)
  *              and $VALID_STATES to be set by the page that includes it.
+ *              Optional: $show_password = false hides the new-password field
+ *              when editing (used by my_profile.php, which has its own form).
  */
+if (!isset($show_password)) {
+	$show_password = true;
+}
 ?>
 <div class="form-personal">
 	<label for="fname">First name:</label>
@@ -26,8 +31,10 @@
 	<?php } else { ?>
 		<p>Username: <strong><?php echo e($f["username"]); ?></strong> (cannot be changed)</p>
 
-		<label for="password">New password (leave blank to keep the current password):</label>
-		<input type="password" id="password" name="password" minlength="8" /><br/>
+		<?php if ($show_password) { ?>
+			<label for="password">New password (leave blank to keep the current password):</label>
+			<input type="password" id="password" name="password" minlength="8" /><br/>
+		<?php } ?>
 	<?php } ?>
 </div>
 

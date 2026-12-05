@@ -26,6 +26,7 @@
       <button type="submit">Sign In</button>
       <button type="reset">Clear</button>
     </form>
+    <p><a href="forgot_password.php">Forgot password?</a></p>
   </section>
   </main>
   <?php include "footer.php" ?>

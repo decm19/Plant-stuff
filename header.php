@@ -1,4 +1,20 @@
-<?= '
+<?php
+/*
+ * File:        header.php
+ * Author:      FloraDB team
+ * Description: Site header and navigation, included on every page.
+ *              The profile menu on the right changes with the login state:
+ *              guests see Register / Login, users see My Profile / Log out,
+ *              admins see Admin / Log out.
+ */
+// Pages should call session_start() before any output. If a page has not,
+// start it here when it is still possible (XAMPP buffers output, so it
+// usually is); otherwise the guest menu is shown.
+if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+	session_start();
+}
+$header_role = isset($_SESSION["role"]) ? $_SESSION["role"] : "";
+?>
   <header class="navbar">
 
     <div class="logo">
@@ -37,11 +53,18 @@
           <img src="images/profilelogo.svg" alt="profilelogo" />
         </button>
         <div class="dropdown-menu dropdown-menu-right">
-          <a href="register.php">Register</a>
-          <a href="login.php">Login</a>
+          <?php if ($header_role === "admin") { ?>
+            <a href="view_register.php">Admin</a>
+            <a href="logout.php">Log out</a>
+          <?php } elseif ($header_role !== "") { ?>
+            <a href="my_profile.php">My Profile</a>
+            <a href="logout.php">Log out</a>
+          <?php } else { ?>
+            <a href="register.php">Register</a>
+            <a href="login.php">Login</a>
+          <?php } ?>
         </div>
       </div>
     </div>
 
   </header>
-';
