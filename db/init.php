@@ -65,11 +65,34 @@ $sql = "CREATE TABLE IF NOT EXISTS enquiries (
 	email VARCHAR(50),
 	phone VARCHAR(20),
 	enquiry VARCHAR(20),
-	comments TEXT
+	comments TEXT,
+	status VARCHAR(20) NOT NULL DEFAULT 'pending',
+	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	)";
 
 if (!mysqli_query($connection, $sql)) {
     die("Error creating table enquiries: " . mysqli_error($connection));
+}
+
+// If enquiries was created before status / created_at existed, add them now
+$check = mysqli_query($connection, "SHOW COLUMNS FROM enquiries LIKE 'status'");
+if (mysqli_num_rows($check) == 0) {
+    mysqli_query($connection, "ALTER TABLE enquiries ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'pending'");
+}
+$check = mysqli_query($connection, "SHOW COLUMNS FROM enquiries LIKE 'created_at'");
+if (mysqli_num_rows($check) == 0) {
+    mysqli_query($connection, "ALTER TABLE enquiries ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP");
+}
+
+// Anti-spam: records each successful enquiry submission by IP address
+$sql = "CREATE TABLE IF NOT EXISTS submission_log (
+	id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+	ip_address VARCHAR(45) NOT NULL,
+	submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+	)";
+
+if (!mysqli_query($connection, $sql)) {
+    die("Error creating table submission_log: " . mysqli_error($connection));
 }
 
 $sql = "CREATE TABLE IF NOT EXISTS contributions (
@@ -110,4 +133,5 @@ if ($row["c"] == 0) {
 
 // Close normal connection
 mysqli_close($connection);
+
 
