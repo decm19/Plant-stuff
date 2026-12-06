@@ -1,9 +1,29 @@
+<?php
+/*
+ * File:        contributor.php
+ * Author:      LYH, VWZ
+ * Description: Contributor page. Shows the featured contributors and every
+ *              contribution that an admin has approved in view_contribute.php.
+ */
+$conn = include "db/connect.php";
+
+/* Only approved contributions are public */
+$approved = mysqli_query($conn,
+	"SELECT contributor_name, plant_name, plant_photo, comments, created_at
+	 FROM contributions WHERE status = 'approved' ORDER BY created_at DESC");
+
+/* Escape a value for safe display in HTML */
+function e($s) {
+	return htmlspecialchars((string)$s, ENT_QUOTES, "UTF-8");
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="author" content="LYH">
+<meta name="description" content="FloraDB contributors and their approved plant contributions" />
 <title>Contributors</title>
 <link rel="stylesheet" href="style/style.css">
 
@@ -201,49 +221,32 @@
 
   </ul>
 </section>
-<section class="submission-log">
-  <h2>Contributor Submission Log &amp; Verification Status</h2>
-  <p>Every plant shared by a contributor is checked before it is published on the website. The log below shows how each submission is progressing through that review.</p>
- 
-  <div class="table-wrap">
-    <table>
-      <caption>Submission log and verification status of contributor plant data</caption>
-      <thead>
-        <tr>
-          <th scope="col">Submission ID</th>
-          <th scope="col">Contributor</th>
-          <th scope="col">Plant Submitted</th>
-          <th scope="col">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <th scope="row">#PL-001</th>
-          <td><strong>Sarah Lim</strong></td>
-          <td>Swiss Cheese Plant</td>
-          <td class="status status-approved">Approved</td>
-        </tr>
-        <tr>
-          <th scope="row">#PL-002</th>
-          <td><strong>Ahmad Faizal</strong></td>
-          <td>Mexican Snowball</td>
-          <td class="status status-approved">Approved</td>
-        </tr>
-        <tr>
-          <th scope="row">#PL-003</th>
-          <td><strong>Priya Nair</strong></td>
-          <td>Boston Fern</td>
-          <td class="status status-approved">Approved</td>
-        </tr>
-        <tr>
-          <th scope="row">#PL-004</th>
-          <td><strong>David Tan</strong></td>
-          <td>Creeping Juniper</td>
-          <td class="status status-approved">Approved</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+<section>
+  <h2>Community Contributions</h2>
+  <p>Plants shared by our registered users. Every contribution is checked by an admin before it appears here.
+     <a href="contribute.php">Share your own plant</a> (you need to log in first).</p>
+
+  <?php if (mysqli_num_rows($approved) > 0) { ?>
+    <div class="card-grid">
+      <?php while ($c = mysqli_fetch_assoc($approved)) { ?>
+        <article class="card">
+          <figure>
+            <?php if ($c["plant_photo"] !== null && is_file($c["plant_photo"])) { ?>
+              <img src="<?php echo e($c["plant_photo"]); ?>" alt="Photo of <?php echo e($c["plant_name"]); ?>" />
+            <?php } ?>
+            <figcaption><?php echo e($c["plant_name"]); ?></figcaption>
+          </figure>
+          <h3><?php echo e($c["plant_name"]); ?></h3>
+          <p class="meta">By <?php echo e($c["contributor_name"]); ?> &middot; <?php echo e(date("j M Y", strtotime($c["created_at"]))); ?></p>
+          <?php if ((string)$c["comments"] !== "") { ?>
+            <p><?php echo nl2br(e($c["comments"])); ?></p>
+          <?php } ?>
+        </article>
+      <?php } ?>
+    </div>
+  <?php } else { ?>
+    <p>No community contributions have been approved yet.</p>
+  <?php } ?>
 </section>
 
  </main>
@@ -261,3 +264,4 @@
  <?php include "footer.php" ?>
 </body>
 </html>
+<?php mysqli_close($conn); ?>
