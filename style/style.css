@@ -1509,3 +1509,12 @@ html, body {
 
 
 /* identify css page end */
+
+/* view_contribute.php: small photo preview in the table */
+.contribution-thumb {
+    display: block;
+    width: 100px;
+    height: 75px;
+    object-fit: cover;
+    border-radius: 6px;
+}
