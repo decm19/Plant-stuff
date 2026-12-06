@@ -128,6 +128,7 @@ $result = mysqli_stmt_get_result($stmt);
 		<a class="family-btn" href="view_enquiry.php" aria-current="page">Enquiries</a>
 		<a class="family-btn" href="view_contribute.php">Contributions</a>
 		<a class="family-btn" href="view_users.php">Users</a>
+		<a class="family-btn" href="view_plants.php">Plants</a>
 		<a class="family-btn" href="logout.php">Log out</a>
 	</nav>
 	<br/>

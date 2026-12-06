@@ -38,6 +38,7 @@ $header_role = isset($_SESSION["role"]) ? $_SESSION["role"] : "";
           <a href="explorer1.php">Families</a>
           <a href="explorer2.php">Genera</a>
           <a href="explorer3.php">Species</a>
+          <a href="plant_search.php">Search Plants</a>
         </div>
       </div>
 
