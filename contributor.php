@@ -1,7 +1,7 @@
 <?php
 /*
  * File:        contributor.php
- * Author:      LYH, VWZ
+ * Author:      LYH, VWZ, OYY
  * Description: Contributor page. Shows the featured contributors and every
  *              contribution that an admin has approved in view_contribute.php.
  */
