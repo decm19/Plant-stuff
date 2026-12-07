@@ -1,7 +1,7 @@
 <?php
 /*
  * File:        contribute.php
- * Author:      LYH, VWZ
+ * Author:      LYH, VWZ, OYY
  * Description: Contribution form. Only logged-in users may contribute.
  *              The user sends a plant name, a photo (JPG/PNG, max 2 MB) and
  *              comments to contribute_process.php. Contributions are shown
