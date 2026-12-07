@@ -80,11 +80,11 @@ placeholder="(##) ####-####"  required="required" pattern="\(\d{2}\) +\d{4}-\d{4
 </label></p> 
 
 
-</br></br> 
+<br/><br/> 
 
 <button type = "submit" value = "Submit">Register</button> 
 <button type = "reset" value = "Reset">Reset</button> 
-</br></br>
+<br/><br/>
 
 
 </form>

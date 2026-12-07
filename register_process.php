@@ -1,5 +1,5 @@
 <?php
-// 直接打开此页面（不是表单提交）就跳回表单
+// If this page is opened directly (not by submitting the form), go back to the form
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 	header("Location: register.php");
 	exit;
@@ -26,7 +26,7 @@ $valid_states = ["Johor","Kedah","Kelantan","Melaka","Negeri Sembilan","Pahang",
 	"Penang","Perak","Perlis","Selangor","Terengganu","Kuala Lumpur",
 	"Putrajaya","Sabah","Sarawak","Labuan"];
 
-// 1. 服务器端验证
+// 1. Server-side validation
 if (!preg_match('/^[A-Za-z]{1,25}$/', $fname))    $errors[] = "First name must be 1-25 letters only.";
 if (!preg_match('/^[A-Za-z]{1,25}$/', $lname))    $errors[] = "Last name must be 1-25 letters only.";
 if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100)
@@ -40,7 +40,7 @@ if (!preg_match('/^\d{5}$/', $postcode))          $errors[] = "Postcode must be 
 if (!preg_match('/^\(\d{2}\) +\d{4}-\d{4}$/', $phone))
                                                   $errors[] = "Phone must be in the format (##) ####-####.";
 
-// 2. 检查用户名 / 邮箱是否已被使用（只查 users 和 register）
+// 2. Check whether the username / email is already used (users and register tables)
 if (empty($errors)) {
 	$stmt = mysqli_prepare($conn,
 		"SELECT username, email FROM users WHERE username = ? OR email = ?
@@ -55,7 +55,7 @@ if (empty($errors)) {
 	mysqli_stmt_close($stmt);
 }
 
-// 3. 写入 register 和 users（事务）
+// 3. Insert into register and users (transaction)
 if (empty($errors)) {
 	mysqli_begin_transaction($conn);
 	try {
