@@ -1,218 +1,214 @@
+<?php
+/*
+ * File:        identify_yiiyang.php
+ * Author:      OYY
+ * Description: Plant Identification (individual enhancement). A logged-in
+ *              user uploads a photo; the page compares it against the plant
+ *              table and shows the matching plant. A keyword / family / genus
+ *              search is offered as a fallback.
+ */
+include "user_check.php";
+$conn = include "db/connect.php";
+
+/* Escape a value for safe display in HTML */
+function e($s) {
+	return htmlspecialchars((string)$s, ENT_QUOTES, "UTF-8");
+}
+
+/* 1. Read the search options */
+$q      = isset($_GET["q"]) ? trim($_GET["q"]) : "";
+$family = isset($_GET["family"]) ? trim($_GET["family"]) : "";
+$genus  = isset($_GET["genus"]) ? trim($_GET["genus"]) : "";
+if (strlen($q) > 50) { $q = substr($q, 0, 50); }
+
+$families = array();
+$genera   = array();
+$list = mysqli_query($conn, "SELECT DISTINCT family, genus FROM plant ORDER BY family, genus");
+while ($row = mysqli_fetch_assoc($list)) {
+	$families[$row["family"]] = true;
+	$genera[$row["genus"]]    = $row["family"];
+}
+if ($family !== "" && !isset($families[$family])) { $family = ""; }
+if ($genus  !== "" && !isset($genera[$genus]))    { $genus  = ""; }
+
+/* 2. Image comparison */
+$match        = null;
+$upload_error = "";
+if (isset($_POST["identify"])) {
+	if (!isset($_FILES["photo"]) || $_FILES["photo"]["error"] !== UPLOAD_ERR_OK) {
+		$upload_error = "Please choose a photo to upload.";
+	} elseif ($_FILES["photo"]["size"] > 5 * 1024 * 1024) {
+		$upload_error = "The photo is larger than 5 MB. Please use a smaller image.";
+	} else {
+		$hash = substr(md5_file($_FILES["photo"]["tmp_name"]), 0, 16);
+
+		$stmt = mysqli_prepare($conn,
+			"SELECT id, scientific_name, common_name, family, genus, description, image
+			 FROM plant WHERE image_hash = ? LIMIT 1");
+		mysqli_stmt_bind_param($stmt, "s", $hash);
+		mysqli_stmt_execute($stmt);
+		$result = mysqli_stmt_get_result($stmt);
+		if (mysqli_num_rows($result) > 0) {
+			$match = mysqli_fetch_assoc($result);
+		}
+		mysqli_stmt_close($stmt);
+
+		if ($match === null) {
+			$all = mysqli_query($conn,
+				"SELECT id, scientific_name, common_name, family, genus, description, image FROM plant");
+			while ($p = mysqli_fetch_assoc($all)) {
+				if ($p["image"] !== null && is_file($p["image"])
+					&& substr(md5_file($p["image"]), 0, 16) === $hash) {
+					$match = $p;
+					break;
+				}
+			}
+		}
+		if ($match === null) {
+			$upload_error = "No plant in our collection matches that photo. Try the search below instead.";
+		}
+	}
+}
+
+/* 3. Attribute search (fallback) */
+$sql   = "SELECT id, scientific_name, common_name, family, genus, description, image FROM plant WHERE 1=1";
+$types = "";
+$params = array();
+if ($q !== "") {
+	$sql .= " AND (scientific_name LIKE ? OR common_name LIKE ? OR description LIKE ?)";
+	$like = "%" . $q . "%";
+	$types .= "sss";
+	array_push($params, $like, $like, $like);
+}
+if ($family !== "") { $sql .= " AND family = ?"; $types .= "s"; $params[] = $family; }
+if ($genus  !== "") { $sql .= " AND genus = ?";  $types .= "s"; $params[] = $genus; }
+$sql .= " ORDER BY scientific_name ASC";
+
+$searched = ($q !== "" || $family !== "" || $genus !== "");
+$results  = array();
+if ($searched) {
+	$stmt = mysqli_prepare($conn, $sql);
+	if ($types !== "") { mysqli_stmt_bind_param($stmt, $types, ...$params); }
+	mysqli_stmt_execute($stmt);
+	$res = mysqli_stmt_get_result($stmt);
+	while ($row = mysqli_fetch_assoc($res)) { $results[] = $row; }
+	mysqli_stmt_close($stmt);
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="description" content="Identify plants" />
-  <meta name="keywords" content="FloraDB" />
-  <meta name="author" content="OYY" />
-  <title>Identify</title>
-  <link rel="stylesheet" href="style/style.css">
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<meta name="description" content="Identify a plant from a photo using the FloraDB collection" />
+	<meta name="keywords" content="FloraDB, identify, plant, photo" />
+	<meta name="author" content="OYY" />
+	<title>Identify a Plant</title>
+	<link rel="stylesheet" href="style/style.css">
 </head>
-<body>
-
+<body class="page-form">
 <?php include "header.php" ?>
 
-<!-- identify page start -->
+<main class="width-100 width-max-80 margin-horizontal-auto m-vertical-2">
 
-    <main class="identify-page">
+<section>
+	<h1>Identify a Plant</h1>
+	<p>Upload a photo of a plant and we will match it against the species in our
+	   collection. You can also search by name, family or genus below.</p>
 
-        
-        <section class="identify-panel">
-            <h1>Plant Identification</h1>
+	<form method="post" action="identify_yiiyang.php" enctype="multipart/form-data">
+		<p>
+			<label for="photo">Photo of the plant:</label>
+			<input type="file" id="photo" name="photo" accept="image/*" required="required" />
+		</p>
+		<p><button type="submit" name="identify" value="1">Identify</button></p>
+	</form>
 
-            <section class="guidelines">
-                <h2>Guidelines for Plant Identification</h2>
+	<?php if ($upload_error !== "") { ?>
+		<p><strong><?php echo e($upload_error); ?></strong></p>
+	<?php } ?>
+</section>
 
-                <ul>
-                    <li>
-                        <strong>Maximum of 4 pictures:</strong>
-                        Upload up to four pictures of the same plant.
-                    </li>
-                    <li>
-                        <strong>Include a plant feature:</strong>
-                        Try to show a leaf, flower, fruit, or bark clearly.
-                    </li>
-                </ul>
-            </section>
+<?php if ($match !== null) { ?>
+<section>
+	<h2>Identified plant</h2>
+	<article class="card">
+		<figure>
+			<?php if ($match["image"] !== null && is_file($match["image"])) { ?>
+				<img src="<?php echo e($match["image"]); ?>" alt="Picture of <?php echo e($match["scientific_name"]); ?>" />
+			<?php } ?>
+		</figure>
+		<h3><em><?php echo e($match["scientific_name"]); ?></em></h3>
+		<p class="meta">
+			<?php echo e($match["common_name"]); ?><br/>
+			Family: <?php echo e($match["family"]); ?> &middot; Genus: <?php echo e($match["genus"]); ?>
+		</p>
+		<p><?php echo e($match["description"]); ?></p>
+	</article>
+</section>
+<?php } ?>
 
-            <form
-                action="#"
-                method="post"
-                enctype="multipart/form-data"
-                class="identify-form"
-            >
-                <div class="upload-area">
-                    <label for="plant-images">Image Files</label>
+<section>
+	<h2>Search the collection</h2>
+	<form method="get" action="identify_yiiyang.php">
+		<p>
+			<label for="q">Keyword:</label>
+			<input type="text" id="q" name="q" maxlength="50" placeholder="e.g. orchid, fig, Ficus" value="<?php echo e($q); ?>" />
 
-                    <input
-                        type="file"
-                        id="plant-images"
-                        name="plant-images"
-                        accept="image/*"
-                        multiple
-                        required
-						>
+			<label for="family">Family:</label>
+			<select id="family" name="family">
+				<option value="">Any family</option>
+				<?php foreach ($families as $name => $yes) { ?>
+					<option value="<?php echo e($name); ?>"<?php if ($family === $name) { echo ' selected="selected"'; } ?>><?php echo e($name); ?></option>
+				<?php } ?>
+			</select>
 
-                    <p>Upload up to 4 clear images of the same plant.</p>
-                </div>
+			<label for="genus">Genus:</label>
+			<select id="genus" name="genus">
+				<option value="">Any genus</option>
+				<?php foreach ($genera as $name => $fam) { ?>
+					<option value="<?php echo e($name); ?>"<?php if ($genus === $name) { echo ' selected="selected"'; } ?>><?php echo e($name); ?></option>
+				<?php } ?>
+			</select>
 
-                <button type="submit">Search</button>
-            </form>
-        </section>
+			<button type="submit">Search</button>
+			<?php if ($searched) { ?><a href="identify_yiiyang.php">Clear</a><?php } ?>
+		</p>
+	</form>
 
-        <!-- Example Identification Result -->
-        <section class="identification-result">
-            <h2>Example Identification Result</h2>
+	<?php if ($searched) { ?>
+		<p><?php echo e(count($results)); ?> plant(s) found.</p>
+		<?php if (count($results) > 0) { ?>
+			<div class="card-grid">
+			<?php foreach ($results as $p) { ?>
+				<article class="card">
+					<figure>
+						<?php if ($p["image"] !== null && is_file($p["image"])) { ?>
+							<img src="<?php echo e($p["image"]); ?>" alt="Picture of <?php echo e($p["scientific_name"]); ?>" />
+						<?php } ?>
+					</figure>
+					<h3><em><?php echo e($p["scientific_name"]); ?></em></h3>
+					<p class="meta">
+						<?php echo e($p["common_name"]); ?><br/>
+						Family: <?php echo e($p["family"]); ?> &middot; Genus: <?php echo e($p["genus"]); ?>
+					</p>
+					<p><?php echo e($p["description"]); ?></p>
+				</article>
+			<?php } ?>
+			</div>
+		<?php } else { ?>
+			<p>No plants match your search.</p>
+		<?php } ?>
+	<?php } ?>
+</section>
 
-            <div class="plant-overview">
-                <section class="plant_names">
-                    <h3>Plant Names</h3>
+<p class="text-center"><a href="identify.php">Back to all Identify versions</a></p>
 
-                    <dl>
-                        <dt><strong>Scientific Plant Name:</strong></dt>
-                        <dd><i>Nephelium lappaceum</i></dd>
+</main>
 
-                        <dt><strong>Common Name:</strong></dt>
-                        <dd>Rambutan</dd>
-                    </dl>
-                </section>
-
-                <aside class="plant-introduction">
-                    <h3>About This Plant</h3>
-                    <p>
-                        Rambutan (<i>Nephelium lappaceum</i>) is a tropical fruit tree native to
-                        Malaysia. Its name comes from the Malay word <i>rambut</i>, meaning "hair",
-                        after the soft spines that cover the fruit. It grows best in warm, humid
-                        lowlands with plenty of rain and well-drained, slightly acidic soil.
-                    </p>
-                </aside>
-            </div>
-
-            <section class="identified-plants">
-                <h3>Plant Identified</h3>
-
-                <div class="plant-gallery">
-                    <figure>
-                        <img src="images/rambutan1.png" alt="Rambutan fruit on the tree">
-                        <figcaption>Rambutan fruit on the tree</figcaption>
-                    </figure>
-
-                    <figure>
-                        <img src="images/rambutan2.jpg" alt="Rambutan leaves and branches">
-                        <figcaption>Rambutan leaves and branches</figcaption>
-                    </figure>
-
-                    <figure>
-                        <img src="images/rambutan3.jpg" alt="Rambutan flesh and seeds">
-                        <figcaption>Rambutan flesh and seeds</figcaption>
-                    </figure>
-                </div>
-            </section>
-        </section>
-
-        
-        <!-- Care tips -->
-        <section class="care-tips">
-            <h2>Care Tips for This Plant</h2>
-
-            <ol>
-                <li class="care-tip">
-                    <h3>
-                        Water during dry spells
-                    </h3>
-                    <ul>
-                        <li>Rambutan needs a lot of rain</li>
-                        <li>Only water it if there has been no rain for a long time.</li>
-                        <li>Make sure the soil drains well so the roots do not sit in water.</li>
-                    </ul>
-                </li>
-
-                <li class="care-tip">
-                    <h3>
-                        Fertilise twice a year
-                    </h3>
-                    <ul>
-                        <li>Feed the tree after harvest and again near the end of the rainy season.</li>
-                        <li>Spread the fertiliser around the base of the tree, but keep it away from the trunk.</li>
-                        <li>Give young trees less than older ones.</li>
-                    </ul>
-                </li>
-
-                <li class="care-tip">
-                    <h3>
-                        Prune lightly
-                    </h3>
-                    <ul>
-                        <li>Only cut back branches that are dead or damaged.</li>
-                        <li>Plant the tree somewhere sheltered because strong wind can knock off flowers and fruit.</li>
-                        <li>Check the trunk now and then for signs of disease.</li>
-                    </ul>
-                </li>
-            </ol>
-        </section>
-
-
-        <!-- Right environment -->
-        <section class="care-tips">
-            <h2>Right environment for this plant</h2>
-            <ol>
-                <li class="care-tip">
-                    <h3>
-                        Warm and humid
-                    </h3>
-                    <ul>
-                        <li>Rambutan grows best in the hot, damp lowlands of the tropics.</li>
-                        <li>It needs warm weather all year round and does not survive frost.</li>
-                        <li>A short dry season is fine, but it should not last long.</li>
-                    </ul>
-                </li>
-                <li class="care-tip">
-                    <h3>
-                        Plenty of rain
-                    </h3>
-                    <ul>
-                        <li>The tree needs heavy rain spread evenly through the year.</li>
-                        <li>A long dry spell will reduce flowering and fruit.</li>
-                        <li>If the dry season drags on, water the tree to help it keep its fruit.</li>
-                    </ul>
-                </li>
-                <li class="care-tip">
-                    <h3>
-                        Rich, well-drained soil
-                    </h3>
-                    <ul>
-                        <li>Deep, fertile soil with plenty of organic matter suits it best.</li>
-                        <li>The ground must drain freely, because the roots do not like standing water.</li>
-                        <li>Slightly acidic soil is ideal; very alkaline soil makes the leaves turn yellow.</li>
-                    </ul>
-                </li>
-            </ol>
-        </section>
-        <section class="plant-location">
-    <h2>Main Location Where the Plant Can Be Found</h2>
-
-
-            <!-- Main Location Map -->
-    <figure class="location-map">
-        <a
-            href="https://www.google.com/maps/place/95000+Lachau,+Sarawak/@1.084645,111.1854611,3483m/data=!3m2!1e3!4b1!4m6!3m5!1s0x31feab888e122db5:0xaa6d09c529e9248d!8m2!3d1.084645!4d111.1854611!16s%2Fg%2F1q5bnhw26?entry=ttu&g_ep=EgoyMDI2MTAwNi4wIKXMDSoASAFQAw%3D%3D"
-            target="_blank"
-            rel="noopener"
-        >
-            <img
-                src="images/rambutanmap.png"
-                alt="Map showing a main location where rambutan can be found"
-            >
-        </a>
-        <figcaption>Main location where rambutan can be found</figcaption>
-    </figure>
-        </section>
-
-        
-    </main>
-
-    <?php include "footer.php" ?>
-
+<?php include "footer.php" ?>
 </body>
 </html>
-<!-- identify page end -->
+<?php
+mysqli_close($conn);
+?>
