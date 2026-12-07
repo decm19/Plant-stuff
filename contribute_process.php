@@ -1,7 +1,7 @@
 <?php
 /*
  * File:        contribute_process.php
- * Author:      LYH, VWZ
+ * Author:      LYH, VWZ, OYY
  * Description: Receives the contribution form. Validates the input, saves the
  *              plant photo in uploads/contributions/, stores the contribution
  *              in the contributions table with status "pending", and shows a
