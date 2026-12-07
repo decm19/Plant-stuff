@@ -1,7 +1,7 @@
 <?php
 /*
  * File:        login_process.php
- * Author:      VWZ
+ * Author:      VWZ, OYY
  * Description: Checks the username and password against the users table.
  *              On success it starts a session and sends admins to the
  *              admin pages and normal users to the home page.
