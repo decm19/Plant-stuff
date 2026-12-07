@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Image credits and information sources used on the FloraDB Explorer pages." />
+  <meta name="description" content="Image credits, information sources and external services used on the FloraDB website." />
   <meta name="keywords" content="acknowledgement, references, image credits, sources, Sarawak plants" />
   <meta name="author" content="VWZ" />
   <title>Acknowledgement</title>
@@ -18,8 +18,8 @@
     <section>
       <h1>Acknowledgement</h1>
       <p>
-        This page lists where the pictures and the information on the Explorer pages
-        came from. The descriptions of families, genera and species were written in
+        This page lists where the pictures, the plant information and the external
+        services used on the FloraDB website came from. The descriptions of families, genera and species were written in
         our own words, using the published sources below as references. Each button
         opens the original source in a new tab.
       </p>
@@ -156,6 +156,22 @@
       </div>
 
      
+    </section>
+
+    <!--SERVICES-->
+    <section id="services">
+      <h2>Services</h2>
+
+      <h3>Plant Identification</h3>
+      <p>
+        The image-based plant species identification service used, is based on the
+        Pl@ntNet recognition API, regularly updated and accessible through the site
+        <a href="https://my.plantnet.org/" target="_blank" rel="noopener noreferrer">https://my.plantnet.org/</a>.
+        It is used on the <a href="identify_wuzhen.php">Identify by Photo</a> page.
+      </p>
+      <div class="source-list">
+        <a href="https://my.plantnet.org/" class="source-btn" target="_blank" rel="noopener noreferrer">Pl@ntNet API</a>
+      </div>
     </section>
 
   </main>
