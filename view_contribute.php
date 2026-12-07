@@ -1,7 +1,7 @@
 <?php
 /*
  * File:        view_contribute.php
- * Author:      VWZ
+ * Author:      VWZ, OYY
  * Description: Admin page that lists every contribution stored in the
  *              contributions table. Admins can search, filter by status,
  *              sort by column, and approve or reject a contribution.
